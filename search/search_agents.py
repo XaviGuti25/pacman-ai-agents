@@ -532,7 +532,20 @@ def food_heuristic(state, problem):
     """
     position, food_grid = state
     "*** YOUR CODE HERE ***"
-    return 0
+    food_list = food_grid.as_list()
+    if not food_list:
+        return 0  #no food left, goal reached
+
+    #cache of maze distances, so each one is computed only once
+    distances = problem.heuristic_info.setdefault('distances', {})
+
+    #Pacman must at least reach the farthest food, so that distance is a lower bound
+    farthest = 0
+    for food in food_list:
+        if (position, food) not in distances:
+            distances[(position, food)] = maze_distance(position, food, problem.starting_game_state)
+        farthest = max(farthest, distances[(position, food)])
+    return farthest
 
 
 def simplified_corners_heuristic(state, problem):

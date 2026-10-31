@@ -132,20 +132,83 @@ def depth_first_search(problem):
     print("Is the start a goal?", problem.is_goal_state(problem.get_start_state()))
     print("Start's successors:", problem.get_successors(problem.get_start_state()))
     """
-    "*** YOUR CODE HERE ***"
-    util.raise_not_defined()
+
+    frontier = util.Stack()  #LIFO: explores the deepest nodes first
+    explored = set()  #prevents cycles and repeated expansions
+
+    initial_node = SearchNode(None, (problem.get_start_state(), None, 0))
+    frontier.push(initial_node)  #stores the initial node
+
+    while not frontier.is_empty():
+        node = frontier.pop()  #removes the last node added
+
+        #skip states that were already explored
+        if node.state in explored:
+            continue
+        explored.add(node.state)
+
+        if problem.is_goal_state(node.state):
+            return node.get_path()  #returns the actions to reach the goal
+
+        for successor, action, cost in problem.get_successors(node.state):
+            child_node = SearchNode(node, (successor, action, cost))
+            frontier.push(child_node)  #adds the child to the stack
+    return []  #solution not found
 
 
 
 def breadth_first_search(problem):
     """Search the shallowest nodes in the search tree first."""
-    "*** YOUR CODE HERE ***"
-    util.raise_not_defined()
+    frontier = util.Queue()  #FIFO: explores the shallowest node first
+    explored = set()  #states already expanded, avoids repeating them
+
+    initial_node = SearchNode(None, (problem.get_start_state(), None, 0))
+    frontier.push(initial_node)  #start the search from the initial state
+
+    while not frontier.is_empty():
+        node = frontier.pop()  #takes the oldest node added (closest to the start)
+
+        #skip states that were already explored
+        if node.state in explored:
+            continue
+        explored.add(node.state)
+
+        if problem.is_goal_state(node.state):
+            return node.get_path()  #returns the actions to reach the goal
+
+        #add all neighbours to the back of the queue, they will be explored level by level
+        for successor, action, cost in problem.get_successors(node.state):
+            child_node = SearchNode(node, (successor, action, cost))
+            frontier.push(child_node)
+    return []  #solution not found
+
 
 def uniform_cost_search(problem):
     """Search the node of least total cost first."""
-    "*** YOUR CODE HERE ***"
-    util.raise_not_defined()
+    frontier = util.PriorityQueue()  #expands the node with the lowest path cost g(n) first
+    explored = set()  #states already expanded, avoids repeating them
+
+    initial_node = SearchNode(None, (problem.get_start_state(), None, 0))
+    frontier.push(initial_node, 0)  #the start node has cost 0
+
+    while not frontier.is_empty():
+        node = frontier.pop()  #takes the cheapest node found so far
+
+        #skip states that were already explored
+        if node.state in explored:
+            continue
+        explored.add(node.state)
+
+        if problem.is_goal_state(node.state):
+            return node.get_path()  #returns the actions to reach the goal
+
+        for successor, action, cost in problem.get_successors(node.state):
+            child_node = SearchNode(node, (successor, action, cost))
+            #priority = total cost from the start to this successor
+            frontier.push(child_node, node.cost + cost)
+
+    return []  #solution not found
+
 
 def null_heuristic(state, problem=None):
     """
@@ -156,8 +219,32 @@ def null_heuristic(state, problem=None):
 
 def a_star_search(problem, heuristic=null_heuristic):
     """Search the node that has the lowest combined cost and heuristic first."""
-    "*** YOUR CODE HERE ***"
-    util.raise_not_defined()
+    frontier = util.PriorityQueue()  #expands the node with the lowest f(n) = g(n) + h(n)
+    explored = set()  #states already expanded, avoids repeating them
+
+    initial_node = SearchNode(None, (problem.get_start_state(), None, 0))
+    frontier.push(initial_node, heuristic(initial_node.state, problem))  #g = 0, so f = h
+
+    while not frontier.is_empty():
+        node = frontier.pop()  #takes the most promising node (lowest f)
+
+        #skip states that were already explored
+        if node.state in explored:
+            continue
+        explored.add(node.state)
+
+        if problem.is_goal_state(node.state):
+            return node.get_path()  #returns the actions to reach the goal
+
+        for successor, action, cost in problem.get_successors(node.state):
+            child_node = SearchNode(node, (successor, action, cost))
+            #g(n): real cost so far + h(n): estimated cost to the goal
+            priority = node.cost + cost + heuristic(successor, problem)
+            frontier.push(child_node, priority)
+
+    return []  #solution not found
+
+
 
 # Abbreviations
 bfs = breadth_first_search
