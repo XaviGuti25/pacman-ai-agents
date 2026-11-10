@@ -74,7 +74,25 @@ class ReflexAgent(Agent):
         new_scared_times = [ghostState.scared_timer for ghostState in new_ghost_states]
         
         "*** YOUR CODE HERE ***"
-        return successor_game_state.get_score()
+        score = successor_game_state.get_score()
+
+        # Closer food gives a bigger bonus
+        food_list = new_food.as_list()
+        if food_list:
+            nearest_food = min(manhattan_distance(new_pos, food) for food in food_list)
+            score += 1.0 / nearest_food
+
+        # Heavy penalty for ending up next to (or on) an active ghost
+        for ghost_state, scared_time in zip(new_ghost_states, new_scared_times):
+            ghost_dist = manhattan_distance(new_pos, ghost_state.get_position())
+            if scared_time == 0 and ghost_dist <= 1:
+                score -= 500
+
+        # Discourage standing still
+        if action == Directions.STOP:
+            score -= 10
+
+        return score
 
 def score_evaluation_function(current_game_state):
     """
@@ -136,8 +154,44 @@ class MinimaxAgent(MultiAgentSearchAgent):
         Returns whether or not the game state is a losing state
         """
         "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
-    
+        # Track the best move found so far
+        best_value, best_action = float('-inf'), None
+
+        # Try every legal move for Pacman (agent 0)
+        for action in game_state.get_legal_actions(0):
+            successor = game_state.generate_successor(0, action)
+            # Ghosts move next, so start the recursion with agent 1 at depth 0
+            value = self.minimax(successor, 0, 1)
+            # Keep the move with the highest minimax value
+            if value > best_value:
+                best_value, best_action = value, action
+
+        return best_action
+
+    def minimax(self, state, depth, agent_index):
+        """
+        Returns the minimax value of state.
+
+        depth is the number of full plies (Pacman + all ghosts) already searched,
+        and agent_index is the agent whose turn it is (0 = Pacman, >= 1 = ghosts).
+        """
+        # Stop at a terminal state or the depth limit and evaluate the state
+        if state.is_win() or state.is_lose() or depth == self.depth:
+            return self.evaluation_function(state)
+
+        actions = state.get_legal_actions(agent_index)
+        if not actions:
+            return self.evaluation_function(state)
+
+        # After the last ghost, control returns to Pacman one ply deeper
+        next_agent = (agent_index + 1) % state.get_num_agents()
+        next_depth = depth + 1 if next_agent == 0 else depth
+
+        values = [self.minimax(state.generate_successor(agent_index, action), next_depth, next_agent)
+                  for action in actions]
+        # Pacman maximizes, the ghosts minimize
+        return max(values) if agent_index == 0 else min(values)
+
 
 class AlphaBetaAgent(MultiAgentSearchAgent):
     """
@@ -149,7 +203,67 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
         Returns the minimax action using self.depth and self.evaluation_function
         """
         "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        # alpha: best value Pacman can guarantee, beta: best value the ghosts can guarantee
+        alpha, beta = float('-inf'), float('inf')
+        best_value, best_action = float('-inf'), None
+
+        # The root is a max node: try every legal move for Pacman (agent 0)
+        for action in game_state.get_legal_actions(0):
+            successor = game_state.generate_successor(0, action)
+            # Ghosts move next, so start the recursion with agent 1 at depth 0
+            value = self.alphabeta(successor, 0, 1, alpha, beta)
+            # Keep the move with the highest value
+            if value > best_value:
+                best_value, best_action = value, action
+            # Later branches can be pruned against the best value found so far
+            alpha = max(alpha, best_value)
+
+        return best_action
+
+    def alphabeta(self, state, depth, agent_index, alpha, beta):
+        """
+        Returns the minimax value of state, skipping branches that cannot
+        change the result (alpha-beta pruning).
+
+        depth is the number of full plies (Pacman + all ghosts) already searched,
+        and agent_index is the agent whose turn it is (0 = Pacman, >= 1 = ghosts).
+        alpha is the best value Pacman can already guarantee higher up the tree,
+        and beta is the best value the ghosts can already guarantee.
+        """
+        # Stop at a terminal state or the depth limit and evaluate the state
+        if state.is_win() or state.is_lose() or depth == self.depth:
+            return self.evaluation_function(state)
+
+        actions = state.get_legal_actions(agent_index)
+        if not actions:
+            return self.evaluation_function(state)
+
+        # After the last ghost, control returns to Pacman one ply deeper
+        next_agent = (agent_index + 1) % state.get_num_agents()
+        next_depth = depth + 1 if next_agent == 0 else depth
+
+        if agent_index == 0:
+            # Max node (Pacman)
+            value = float('-inf')
+            for action in actions:
+                successor = state.generate_successor(agent_index, action)
+                value = max(value, self.alphabeta(successor, next_depth, next_agent, alpha, beta))
+                # The ghosts above already have a better option, so prune
+                if value > beta:
+                    return value
+                alpha = max(alpha, value)
+            return value
+
+        # Min node (ghost)
+        value = float('inf')
+        for action in actions:
+            successor = state.generate_successor(agent_index, action)
+            value = min(value, self.alphabeta(successor, next_depth, next_agent, alpha, beta))
+            # Pacman above already has a better option, so prune
+            if value < alpha:
+                return value
+            beta = min(beta, value)
+        return value
 
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
