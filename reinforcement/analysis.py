@@ -67,8 +67,8 @@ def question3e():
 def question8():
     answer_epsilon = None
     answer_learning_rate = None
-    return answer_epsilon, answer_learning_rate
-    # If not possible, return 'NOT POSSIBLE'
+    # 50 episodes not enough to find +10 reliably
+    return 'NOT POSSIBLE'
 
 if __name__ == '__main__':
     print('Answers to analysis questions:')

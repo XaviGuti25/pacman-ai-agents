@@ -41,8 +41,7 @@ class QLearningAgent(ReinforcementAgent):
     def __init__(self, **args):
         "You can initialize Q-values here..."
         ReinforcementAgent.__init__(self, **args)
-
-        "*** YOUR CODE HERE ***"
+        self.q_values = util.Counter()  #(state, action) -> Q, default 0
 
     def get_q_value(self, state, action):
         """
@@ -50,8 +49,7 @@ class QLearningAgent(ReinforcementAgent):
           Should return 0.0 if we have never seen a state
           or the Q node value otherwise
         """
-        "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        return self.q_values[(state, action)]
 
 
     def compute_value_from_q_values(self, state):
@@ -61,8 +59,10 @@ class QLearningAgent(ReinforcementAgent):
           there are no legal actions, which is the case at the
           terminal state, you should return a value of 0.0.
         """
-        "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        actions = self.get_legal_actions(state)
+        if not actions:
+            return 0.0
+        return max(self.get_q_value(state, a) for a in actions)
 
     def compute_action_from_q_values(self, state):
         """
@@ -70,8 +70,13 @@ class QLearningAgent(ReinforcementAgent):
           are no legal actions, which is the case at the terminal state,
           you should return None.
         """
-        "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        actions = self.get_legal_actions(state)
+        if not actions:
+            return None
+        best_value = self.compute_value_from_q_values(state)
+        # break ties randomly
+        best_actions = [a for a in actions if self.get_q_value(state, a) == best_value]
+        return random.choice(best_actions)
 
     def get_action(self, state):
         """
@@ -88,7 +93,14 @@ class QLearningAgent(ReinforcementAgent):
         legal_actions = self.get_legal_actions(state)
         action = None
         "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        if not legal_actions:
+            return None
+        if util.flip_coin(self.epsilon):
+            # explore: any legal action (best one included)
+            action = random.choice(legal_actions)
+        else:
+            action = self.compute_action_from_q_values(state)
+        return action
         
 
     def update(self, state, action, next_state, reward):
@@ -100,8 +112,9 @@ class QLearningAgent(ReinforcementAgent):
           NOTE: You should never call this function,
           it will be called on your behalf
         """
-        "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        sample = reward + self.discount * self.compute_value_from_q_values(next_state)
+        old_q = self.get_q_value(state, action)
+        self.q_values[(state, action)] = (1 - self.alpha) * old_q + self.alpha * sample
 
     def get_policy(self, state):
         return self.compute_action_from_q_values(state)
@@ -164,7 +177,9 @@ class ApproximateQAgent(PacmanQAgent):
           where * is the dotProduct operator
         """
         "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        features = self.feat_extractor.get_features(state, action)
+        #Q = wf
+        return sum(self.weights[f] * value for f, value in features.items())
         
 
     def update(self, state, action, next_state, reward):
@@ -172,7 +187,12 @@ class ApproximateQAgent(PacmanQAgent):
            Should update your weights based on transition
         """
         "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        features = self.feat_extractor.get_features(state, action)
+        #same difference as normal Q-learning
+        difference = (reward + self.discount * self.compute_value_from_q_values(next_state)) \
+                     - self.get_q_value(state, action)
+        for f, value in features.items():
+            self.weights[f] += self.alpha * difference * value
 
     def final(self, state):
         "Called at the end of each game."

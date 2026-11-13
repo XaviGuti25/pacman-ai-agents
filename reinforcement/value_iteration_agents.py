@@ -65,7 +65,20 @@ class ValueIterationAgent(ValueEstimationAgent):
           Run the value iteration algorithm. Note that in standard
           value iteration, V_k+1(...) depends on V_k(...)'s.
         """
-        "*** YOUR CODE HERE ***"
+        for _ in range(self.iterations):
+            new_values = util.Counter()
+            for state in self.mdp.get_states():
+                if self.mdp.is_terminal(state):
+                    continue
+                actions = self.mdp.get_possible_actions(state)
+                if not actions:
+                    #no actions:value stays 0
+                    continue
+                new_values[state] = max(
+                    self.compute_q_value_from_values(state, action)
+                    for action in actions
+                )
+            self.values = new_values
             
     def get_value(self, state):
         """
@@ -78,8 +91,11 @@ class ValueIterationAgent(ValueEstimationAgent):
           Compute the Q-value of action in state from the
           value function stored in self.values.
         """
-        "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        q_value = 0.0
+        for next_state, prob in self.mdp.get_transition_states_and_probs(state, action):
+            reward = self.mdp.get_reward(state, action, next_state)
+            q_value += prob * (reward + self.discount * self.values[next_state])
+        return q_value
 
     def compute_action_from_values(self, state):
         """
@@ -90,8 +106,11 @@ class ValueIterationAgent(ValueEstimationAgent):
           there are no legal actions, which is the case at the
           terminal state, you should return None.
         """
-        "*** YOUR CODE HERE ***"
-        util.raise_not_defined()
+        actions = self.mdp.get_possible_actions(state)
+        if not actions:
+            return None
+        #max over legal actions (not arg_max)
+        return max(actions, key=lambda a: self.compute_q_value_from_values(state, a))
 
     def get_policy(self, state):
         return self.compute_action_from_values(state)
@@ -132,6 +151,20 @@ class AsynchronousValueIterationAgent(ValueIterationAgent):
 
     def run_value_iteration(self):
         """*** YOUR CODE HERE ***"""
+        states = self.mdp.get_states()
+        for i in range(self.iterations):
+            #one state per iteration, cycling
+            state = states[i % len(states)]
+            if self.mdp.is_terminal(state):
+                continue
+            actions = self.mdp.get_possible_actions(state)
+            if not actions:
+                continue
+            #in place update
+            self.values[state] = max(
+                self.compute_q_value_from_values(state, a) for a in actions
+            )
+
 
 class PrioritizedSweepingValueIterationAgent(AsynchronousValueIterationAgent):
     """
@@ -152,4 +185,31 @@ class PrioritizedSweepingValueIterationAgent(AsynchronousValueIterationAgent):
 
     def run_value_iteration(self):
         """*** YOUR CODE HERE ***"""
+        states = self.mdp.get_states()
+
+        def max_q(s):
+            return max(self.compute_q_value_from_values(s, a)
+                       for a in self.mdp.get_possible_actions(s))
+        #predecessors of each state
+        preds = collections.defaultdict(set)
+        for s in states:
+            for a in self.mdp.get_possible_actions(s):
+                for next_state, prob in self.mdp.get_transition_states_and_probs(s, a):
+                    if prob > 0:
+                        preds[next_state].add(s)
+        #biggest error first 
+        queue = util.PriorityQueue()
+        for s in states:
+            if self.mdp.get_possible_actions(s):
+                queue.push(s, -abs(self.values[s] - max_q(s)))
+
+        for _ in range(self.iterations):
+            if queue.is_empty():
+                break
+            s = queue.pop()
+            self.values[s] = max_q(s)
+            for p in preds[s]:
+                diff = abs(self.values[p] - max_q(p))
+                if diff > self.theta:
+                    queue.update(p, -diff)
 
