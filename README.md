@@ -2,7 +2,7 @@
 
 Classic AI techniques applied to Pacman: **search**, **adversarial search** and **reinforcement learning**. Coursework for the *Artificial Intelligence* course at Universitat Pompeu Fabra (2026), based on the UC Berkeley CS188 Pacman projects.
 
-| Project | Folder | What I implemented |
+| Project | Folder | What we implemented |
 |---|---|---|
 | 1. Search | [`search/`](search) | Depth-first, breadth-first, uniform-cost and A* graph search; the corners problem and admissible heuristics for it and for eating all the food |
 | 2. Multi-agent search | [`multiagent/`](multiagent) | A reflex agent with its own evaluation function, Minimax and Alpha-Beta pruning for any number of ghosts |
@@ -37,6 +37,10 @@ cd ../reinforcement
 python gridworld.py -a value -i 100 -k 10
 python pacman.py -p ApproximateQAgent -a extractor=SimpleExtractor -x 50 -n 60 -l mediumGrid
 ```
+
+## Team
+
+Xavier Gutiérrez Arnau and Martina Puentes.
 
 ## Credits
 
