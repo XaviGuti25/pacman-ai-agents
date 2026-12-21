@@ -1,30 +1,43 @@
-# Pacman Projects
+# Pacman AI Agents
 
-This an updated version of the PacMan projects from [_UC Berkeley CS188 Intro to AI -- Course Materials_](https://ai.berkeley.edu) 
-which run in Python3.X. The covered projects are:
-* [Project 1 - Search](https://github.com/aig-upf/pacman-projects/blob/main/search/README.md)
-* [Project 2 - Multiagent](https://github.com/aig-upf/pacman-projects/blob/main/multiagent/README.md)
-* [Project 3 - Reinforcement Learning](https://github.com/aig-upf/pacman-projects/blob/main/reinforcement/README.md)
+Classic AI techniques applied to Pacman: **search**, **adversarial search** and **reinforcement learning**. Coursework for the *Artificial Intelligence* course at Universitat Pompeu Fabra (2026), based on the UC Berkeley CS188 Pacman projects.
 
-### Setting up Python3.8 in Ubuntu
+| Project | Folder | What I implemented |
+|---|---|---|
+| 1. Search | [`search/`](search) | Depth-first, breadth-first, uniform-cost and A* graph search; the corners problem and admissible heuristics for it and for eating all the food |
+| 2. Multi-agent search | [`multiagent/`](multiagent) | A reflex agent with its own evaluation function, Minimax and Alpha-Beta pruning for any number of ghosts |
+| 3. Reinforcement learning | [`reinforcement/`](reinforcement) | Value iteration (batch, asynchronous and prioritised sweeping), Q-learning with ε-greedy exploration and approximate Q-learning with features |
 
-A requirement for this project is to install Python3.8 in your Operating System. The next script is an example for installing that python version in Ubuntu.
+## Where the code is
 
-```shell
-sudo apt-get update
+| File | Content |
+|---|---|
+| [`search/search.py`](search/search.py) | Generic graph search: DFS, BFS, UCS and A* |
+| [`search/search_agents.py`](search/search_agents.py) | Corners problem, corners and food heuristics |
+| [`multiagent/multi_agents.py`](multiagent/multi_agents.py) | Reflex agent, Minimax and Alpha-Beta agents |
+| [`reinforcement/value_iteration_agents.py`](reinforcement/value_iteration_agents.py) | Value iteration agents |
+| [`reinforcement/q_learning_agents.py`](reinforcement/q_learning_agents.py) | Q-learning and approximate Q-learning agents |
+| [`reinforcement/analysis.py`](reinforcement/analysis.py) | Parameter choices for the gridworld questions |
 
-sudo apt-get install -y build-essential libssl-dev zlib1g-dev libbz2-dev \
-                        libreadline-dev libsqlite3-dev wget curl llvm \
-                        libncurses5-dev libncursesw5-dev xz-utils tk-dev \
-                        libffi-dev liblzma-dev python3-openssl git
-mkdir ~/python38
-cd ~/python38
-wget https://www.python.org/ftp/python/3.8.6/Python-3.8.6.tgz
-tar -xf Python-3.8.6.tgz
-cd Python-3.8.6
-./configure --enable-optimizations
-make -j$(nproc)
-sudo make install
-python3.8 --version
+The rest of each folder is the course framework (game engine, graphics and autograder).
+
+## How to run
+
+Python 3.8+ with Tk for the graphics. From each folder:
+
+```bash
+cd search
+python pacman.py -l mediumMaze -p SearchAgent -a fn=astar,heuristic=manhattan_heuristic
+python autograder.py
+
+cd ../multiagent
+python pacman.py -p AlphaBetaAgent -l minimaxClassic -a depth=3
+
+cd ../reinforcement
+python gridworld.py -a value -i 100 -k 10
+python pacman.py -p ApproximateQAgent -a extractor=SimpleExtractor -x 50 -n 60 -l mediumGrid
 ```
 
+## Credits
+
+Framework: [UC Berkeley CS188 Intro to AI](https://ai.berkeley.edu) Pacman projects, adapted to Python 3 by the UPF AI course.
